@@ -16,10 +16,10 @@
     },
     "metadata": {
       "shortDescription": {
-        "default": "licenses-certifications-calendar description"
+        "default": "Add, edit, and delete Licenses and Certifications Calendar items"
       },
       "longDescription": {
-        "default": "licenses-certifications-calendar description"
+        "default": "Calendar and table views of the Licenses and Certifications Calendar list, with add/edit/delete, owner/creator-only editing, and days-to-expiry color indicators."
       },
       "screenshotPaths": [],
       "videoUrl": "",
