@@ -7,6 +7,7 @@ import { Spinner, SpinnerSize } from '@fluentui/react/lib/Spinner';
 import { MessageBar, MessageBarType } from '@fluentui/react/lib/MessageBar';
 import { CertificateService } from '../services/CertificateService';
 import { ICertificate } from '../models/ICertificate';
+import { TableView } from './views/TableView';
 
 type ViewKey = 'calendar' | 'table';
 
@@ -32,6 +33,10 @@ export const CertificatesCalendar: React.FC<ICertificatesCalendarProps> = (props
 
   React.useEffect(() => { reload().catch(() => undefined); }, [reload]);
 
+  // Full add/edit/delete wiring is added in Task 11.
+  const openEdit = (item: ICertificate): void => { /* wired in Task 11 */ };
+  const requestDelete = (item: ICertificate): void => { /* wired in Task 11 */ };
+
   return (
     <div className={styles.certificatesCalendar}>
       <div className={styles.header}>
@@ -47,7 +52,11 @@ export const CertificatesCalendar: React.FC<ICertificatesCalendarProps> = (props
         ? <Spinner size={SpinnerSize.large} label="Loading certificates…" />
         : items.length === 0
           ? <MessageBar>No certificates yet. Use “Add certificate” to create one.</MessageBar>
-          : <div className={styles.viewHost} data-current-user={currentUserId}>{/* views wired in Tasks 9 & 10 */}</div>}
+          : <div className={styles.viewHost}>
+              {view === 'table'
+                ? <TableView items={items} currentUserId={currentUserId} onEdit={openEdit} onDelete={requestDelete} />
+                : <div>{/* CalendarView wired in Task 10 */}</div>}
+            </div>}
     </div>
   );
 };
