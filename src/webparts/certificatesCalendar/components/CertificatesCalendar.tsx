@@ -8,6 +8,7 @@ import { MessageBar, MessageBarType } from '@fluentui/react/lib/MessageBar';
 import { CertificateService } from '../services/CertificateService';
 import { ICertificate } from '../models/ICertificate';
 import { TableView } from './views/TableView';
+import { CalendarView } from './views/CalendarView';
 
 type ViewKey = 'calendar' | 'table';
 
@@ -55,7 +56,7 @@ export const CertificatesCalendar: React.FC<ICertificatesCalendarProps> = (props
           : <div className={styles.viewHost}>
               {view === 'table'
                 ? <TableView items={items} currentUserId={currentUserId} onEdit={openEdit} onDelete={requestDelete} />
-                : <div>{/* CalendarView wired in Task 10 */}</div>}
+                : <CalendarView items={items} currentUserId={currentUserId} onSelectEvent={openEdit} />}
             </div>}
     </div>
   );
