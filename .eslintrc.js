@@ -2,6 +2,9 @@ require('@rushstack/eslint-config/patch/modern-module-resolution');
 module.exports = {
   extends: ['@microsoft/eslint-config-spfx/lib/profiles/react'],
   parserOptions: { tsconfigRootDir: __dirname },
+  // Jest test files and mocks are linted/executed by Jest, not the SPFx build lint.
+  // They are excluded from tsconfig.json, so the typed parser cannot see them.
+  ignorePatterns: ['**/*.test.ts', '**/*.test.tsx', 'src/__mocks__/**', 'jest.config.js'],
   overrides: [
     {
       files: ['*.ts', '*.tsx'],

@@ -18,11 +18,11 @@
   "preconfiguredEntries": [{
     "groupId": "5c03119e-3074-46fd-976b-c60198311f70", // Advanced
     "group": { "default": "Advanced" },
-    "title": { "default": "CertificatesCalendar" },
+    "title": { "default": "Licenses and Certifications Calendar" },
     "description": { "default": "Add, edit, and delete Licenses and Certifications Calendar items" },
-    "officeFabricIconFontName": "Page",
+    "officeFabricIconFontName": "Calendar",
     "properties": {
-      "description": "CertificatesCalendar"
+      "description": "Licenses and Certifications Calendar"
     }
   }]
 }

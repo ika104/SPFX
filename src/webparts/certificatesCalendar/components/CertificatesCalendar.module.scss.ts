@@ -1,11 +1,10 @@
 
 require("./CertificatesCalendar.module.css");
 const styles = {
-  certificatesCalendar: 'certificatesCalendar_f08906a7',
-  teams: 'teams_f08906a7',
-  welcome: 'welcome_f08906a7',
-  welcomeImage: 'welcomeImage_f08906a7',
-  links: 'links_f08906a7'
+  certificatesCalendar: 'certificatesCalendar_9b20b653',
+  header: 'header_9b20b653',
+  title: 'title_9b20b653',
+  viewHost: 'viewHost_9b20b653'
 };
 
 export default styles;

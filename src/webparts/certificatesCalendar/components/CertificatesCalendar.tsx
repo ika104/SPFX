@@ -1,43 +1,55 @@
 import * as React from 'react';
 import styles from './CertificatesCalendar.module.scss';
-import type { ICertificatesCalendarProps } from './ICertificatesCalendarProps';
-import { escape } from '@microsoft/sp-lodash-subset';
+import { ICertificatesCalendarProps } from './ICertificatesCalendarProps';
+import { Pivot, PivotItem } from '@fluentui/react/lib/Pivot';
+import { PrimaryButton } from '@fluentui/react/lib/Button';
+import { Spinner, SpinnerSize } from '@fluentui/react/lib/Spinner';
+import { MessageBar, MessageBarType } from '@fluentui/react/lib/MessageBar';
+import { CertificateService } from '../services/CertificateService';
+import { ICertificate } from '../models/ICertificate';
 
-export default class CertificatesCalendar extends React.Component<ICertificatesCalendarProps> {
-  public render(): React.ReactElement<ICertificatesCalendarProps> {
-    const {
-      description,
-      isDarkTheme,
-      environmentMessage,
-      hasTeamsContext,
-      userDisplayName
-    } = this.props;
+type ViewKey = 'calendar' | 'table';
 
-    return (
-      <section className={`${styles.certificatesCalendar} ${hasTeamsContext ? styles.teams : ''}`}>
-        <div className={styles.welcome}>
-          <img alt="" src={isDarkTheme ? require('../assets/welcome-dark.png') : require('../assets/welcome-light.png')} className={styles.welcomeImage} />
-          <h2>Well done, {escape(userDisplayName)}!</h2>
-          <div>{environmentMessage}</div>
-          <div>Web part property value: <strong>{escape(description)}</strong></div>
-        </div>
-        <div>
-          <h3>Welcome to SharePoint Framework!</h3>
-          <p>
-            The SharePoint Framework (SPFx) is a extensibility model for Microsoft Viva, Microsoft Teams and SharePoint. It&#39;s the easiest way to extend Microsoft 365 with automatic Single Sign On, automatic hosting and industry standard tooling.
-          </p>
-          <h4>Learn more about SPFx development:</h4>
-          <ul className={styles.links}>
-            <li><a href="https://aka.ms/spfx" target="_blank" rel="noreferrer">SharePoint Framework Overview</a></li>
-            <li><a href="https://aka.ms/spfx-yeoman-graph" target="_blank" rel="noreferrer">Use Microsoft Graph in your solution</a></li>
-            <li><a href="https://aka.ms/spfx-yeoman-teams" target="_blank" rel="noreferrer">Build for Microsoft Teams using SharePoint Framework</a></li>
-            <li><a href="https://aka.ms/spfx-yeoman-viva" target="_blank" rel="noreferrer">Build for Microsoft Viva Connections using SharePoint Framework</a></li>
-            <li><a href="https://aka.ms/spfx-yeoman-store" target="_blank" rel="noreferrer">Publish SharePoint Framework applications to the marketplace</a></li>
-            <li><a href="https://aka.ms/spfx-yeoman-api" target="_blank" rel="noreferrer">SharePoint Framework API reference</a></li>
-            <li><a href="https://aka.ms/m365pnp" target="_blank" rel="noreferrer">Microsoft 365 Developer Community</a></li>
-          </ul>
-        </div>
-      </section>
-    );
-  }
-}
+export const CertificatesCalendar: React.FC<ICertificatesCalendarProps> = (props) => {
+  const service = React.useMemo(() => new CertificateService(props.context), [props.context]);
+  const [items, setItems] = React.useState<ICertificate[]>([]);
+  const [currentUserId, setCurrentUserId] = React.useState<number>(0);
+  const [view, setView] = React.useState<ViewKey>('calendar');
+  const [loading, setLoading] = React.useState<boolean>(true);
+  const [error, setError] = React.useState<string | undefined>(undefined);
+
+  const reload = React.useCallback(async () => {
+    setLoading(true); setError(undefined);
+    try {
+      const [uid, list] = await Promise.all([service.getCurrentUserId(), service.getAll()]);
+      setCurrentUserId(uid); setItems(list);
+    } catch {
+      setError('Could not load certificates. Please refresh and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, [service]);
+
+  React.useEffect(() => { reload().catch(() => undefined); }, [reload]);
+
+  return (
+    <div className={styles.certificatesCalendar}>
+      <div className={styles.header}>
+        <h2 className={styles.title}>Licenses and Certifications Calendar</h2>
+        <PrimaryButton iconProps={{ iconName: 'Add' }} text="Add certificate" disabled={loading} />
+      </div>
+      {error && <MessageBar messageBarType={MessageBarType.error}>{error}</MessageBar>}
+      <Pivot selectedKey={view} onLinkClick={(i) => setView((i?.props.itemKey as ViewKey) ?? 'calendar')}>
+        <PivotItem headerText="Calendar" itemKey="calendar" />
+        <PivotItem headerText="Table" itemKey="table" />
+      </Pivot>
+      {loading
+        ? <Spinner size={SpinnerSize.large} label="Loading certificates…" />
+        : items.length === 0
+          ? <MessageBar>No certificates yet. Use “Add certificate” to create one.</MessageBar>
+          : <div className={styles.viewHost} data-current-user={currentUserId}>{/* views wired in Tasks 9 & 10 */}</div>}
+    </div>
+  );
+};
+
+export default CertificatesCalendar;

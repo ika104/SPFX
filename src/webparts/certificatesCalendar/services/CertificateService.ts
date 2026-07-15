@@ -1,3 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// Raw SharePoint list items are dynamically shaped (expanded person/lookup fields),
+// so `any` is used deliberately at the PnPjs boundary; typed models are produced by the mappers.
 import { WebPartContext } from '@microsoft/sp-webpart-base';
 import { spfi, SPFI, SPFx } from '@pnp/sp';
 import '@pnp/sp/webs';

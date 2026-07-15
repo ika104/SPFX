@@ -31,5 +31,12 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    "lib",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/__mocks__"
   ]
 }
