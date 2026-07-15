@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/config.2.0.schema.json",
+  "version": "2.0",
+  "bundles": {
+    "certificates-calendar-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/certificatesCalendar/CertificatesCalendarWebPart.js",
+          "manifest": "./src/webparts/certificatesCalendar/CertificatesCalendarWebPart.manifest.json"
+        }
+      ]
+    }
+  },
+  "externals": {},
+  "localizedResources": {
+    "CertificatesCalendarWebPartStrings": "lib/webparts/certificatesCalendar/loc/{locale}.js"
+  }
+}

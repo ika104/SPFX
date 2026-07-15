@@ -1,0 +1,40 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "licenses-certifications-calendar-client-side-solution",
+    "id": "1f6fb708-5c30-4f53-8001-72c293af64b5",
+    "version": "1.0.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "isDomainIsolated": false,
+    "developer": {
+      "name": "",
+      "websiteUrl": "",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.21.1"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "licenses-certifications-calendar description"
+      },
+      "longDescription": {
+        "default": "licenses-certifications-calendar description"
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "licenses-certifications-calendar Feature",
+        "description": "The feature that activates elements of the licenses-certifications-calendar solution.",
+        "id": "3a8c98d8-6d6d-4975-937e-fdb73225fe4d",
+        "version": "1.0.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/licenses-certifications-calendar.sppkg"
+  }
+}

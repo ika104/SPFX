@@ -1,0 +1,22 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "whichFolder": "subdir",
+    "solutionName": "licenses-certifications-calendar",
+    "componentType": "webpart",
+    "template": "react",
+    "componentName": "CertificatesCalendar",
+    "componentDescription": "Add, edit, and delete Licenses and Certifications Calendar items",
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "22.17.0",
+    "sdksVersions": {},
+    "version": "1.21.1",
+    "libraryName": "licenses-certifications-calendar",
+    "libraryId": "1f6fb708-5c30-4f53-8001-72c293af64b5",
+    "environment": "spo",
+    "packageManager": "npm",
+    "solutionShortDescription": "licenses-certifications-calendar description",
+    "skipFeatureDeployment": true,
+    "isDomainIsolated": false
+  }
+}
