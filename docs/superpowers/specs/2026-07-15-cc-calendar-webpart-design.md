@@ -37,16 +37,35 @@ exact internal names** before wiring the data service. Do not guess them.
 | Owner | Person or Group (single) | Yes | **Required** |
 | ExpiryDate | Date and Time | Yes | **Required** |
 | CreatedDate | Date and Time | Yes | **Required** |
-| Department - Section | Lookup | Yes | **Required** |
+| Department | Lookup → CC Departments1 (`DepartmentName`) | Yes | **Required** |
+| Section | Lookup → CC Sections (`SectionName`) | Yes | **Required** |
 | CC | Person or Group (multiple) | Yes | Optional |
 | Description | Multiple lines of text | Yes | Optional |
 
 **Explicitly out of scope** (removed from the web part entirely — no form field, no
 display): `EnvironmentType` (Choice), `DaysLeft` (Calculated), `Total days left`
-(Number).
+(Number), and the deprecated combined `Department - Section` lookup column (replaced
+by the two lookups above; the form does **not** write to it).
 
-The Save button stays disabled until all six required fields are valid; each shows an
-inline error when empty.
+The Save button stays disabled until all **seven** required fields are valid
+(CertificateName, Document Reference Number, Owner, ExpiryDate, CreatedDate,
+Department, Section); each shows an inline error when empty.
+
+### Department / Section cascading model
+- **CC Departments1** — master list of departments; name in `DepartmentName`
+  (e.g. "Supply Chain"). URL: `.../Lists/CC%20Departments1/AllItems.aspx`.
+- **CC Sections** — master list of sections; name in `SectionName`, stored as the
+  **combined** "Dept - Section" (e.g. "Supply Chain - Procurement").
+  URL: `.../Lists/CC%20Sections/AllItems.aspx`.
+- CC Sections has **no** parent-department column. The form derives a section's
+  department by splitting `SectionName` on the first " - "; the section label shown is
+  the part after it.
+- **Form behavior:** user selects Department first; the Section dropdown then shows
+  only sections whose `SectionName` starts with `"<DepartmentName> - "`. On save, the
+  selected department's item id is written to the calendar **Department** lookup and
+  the selected section's item id to the calendar **Section** lookup.
+- 28 canonical values are recorded in `docs/superpowers/notes/departments.md` as a
+  documented fallback.
 
 ## 4. Tech stack
 
@@ -68,14 +87,14 @@ inline error when empty.
   (§7). Clicking an event opens the form panel (edit) if permitted, else read-only
   detail.
 - **`TableView`** — Fluent UI `DetailsList`: columns CertificateName, Document Ref #,
-  Owner, Department - Section, ExpiryDate, and a colored **Days left** badge (§7).
+  Owner, Department, Section, ExpiryDate, and a colored **Days left** badge (§7).
   Sortable; a search box filters by CertificateName / Document Reference Number. Each
   row has an actions menu (Edit / Delete) shown only when permitted.
 - **`CertificateFormPanel`** — Fluent UI `Panel` (slide-out) used for both Add and
-  Edit. Contains all 8 fields: text inputs, date pickers, PeoplePickers (Owner single,
-  CC multiple), lookup dropdown for Department - Section (options loaded from the
-  lookup source list), multiline Description. Inline validation on the 6 required
-  fields; Save disabled until valid.
+  Edit. Contains all 9 form fields: text inputs, date pickers, PeoplePickers (Owner
+  single, CC multiple), two cascading dropdowns (Department from CC Departments1, then
+  Section from CC Sections filtered to the chosen department), multiline Description.
+  Inline validation on the 7 required fields; Save disabled until valid.
 - **`DeleteConfirmDialog`** — Fluent UI `Dialog` confirming before delete.
 - **`CertificateService`** — the only module that talks to SharePoint (wraps PnPjs).
   Exposes `getAll()`, `create()`, `update()`, `delete()`, plus loading the Department
