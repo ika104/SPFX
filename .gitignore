@@ -1,0 +1,23 @@
+# Claude Code local settings
+.claude/
+
+# SPFx / Node build output
+node_modules/
+dist/
+lib/
+temp/
+release/
+solution/
+*.sppkg
+.heft/
+
+# Logs & env
+*.log
+npm-debug.log*
+.env
+.env.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/settings.json
