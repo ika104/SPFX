@@ -1,0 +1,129 @@
+.calendarWrap {
+  height: 620px;
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .toolbarCenter {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .toolbarLabel {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    min-width: 168px;
+    text-align: center;
+  }
+  .toolbarRight {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  // Scoped restyle of react-big-calendar's global classes for a cleaner, modern look.
+  :global {
+    .rbc-toolbar {
+      margin-bottom: 14px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .rbc-toolbar button {
+      border-radius: 6px;
+      border-color: #e1dfdd;
+      color: #242424;
+      padding: 6px 12px;
+    }
+    .rbc-toolbar button:hover,
+    .rbc-toolbar button:focus {
+      background: #f3f2f1;
+      border-color: #d0cece;
+    }
+    .rbc-toolbar button.rbc-active,
+    .rbc-toolbar button.rbc-active:hover {
+      background: #0f6cbd;
+      border-color: #0f6cbd;
+      color: #ffffff;
+    }
+    .rbc-toolbar-label {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .rbc-month-view,
+    .rbc-time-view {
+      border: 1px solid #edebe9;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .rbc-header {
+      padding: 8px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #605e5c;
+      border-color: #f0f0f0;
+    }
+    .rbc-month-row + .rbc-month-row,
+    .rbc-day-bg + .rbc-day-bg,
+    .rbc-header + .rbc-header {
+      border-color: #f0f0f0;
+    }
+    .rbc-off-range-bg {
+      background: #faf9f8;
+    }
+    .rbc-today {
+      background: #eff6fc;
+    }
+    .rbc-date-cell {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    .rbc-event,
+    .rbc-day-slot .rbc-background-event {
+      border-radius: 6px;
+      padding: 1px 6px;
+      border: none;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+    }
+    .rbc-event:focus {
+      outline: 2px solid rgba(15, 108, 189, 0.6);
+    }
+    .rbc-event.rbc-selected {
+      filter: brightness(0.92);
+    }
+    .rbc-show-more {
+      color: #0f6cbd;
+      font-size: 11px;
+      font-weight: 600;
+      background: transparent;
+    }
+  }
+
+  .eventInner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .eventTitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .eventDays {
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.25);
+    border-radius: 8px;
+    padding: 0 6px;
+  }
+}

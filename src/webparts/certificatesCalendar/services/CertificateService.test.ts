@@ -26,8 +26,8 @@ describe('mapItemToCertificate', () => {
       [FIELDS.cc]: [{ Id: 6, Title: 'Bob', EMail: 'bob@x' }],
       [FIELDS.expiryDate]: '2026-12-31T00:00:00Z',
       [FIELDS.createdDate]: '2026-01-01T00:00:00Z',
-      [FIELDS.department]: { Id: 3, Title: 'Supply Chain' },
-      [FIELDS.section]: { Id: 8, Title: 'Supply Chain - Procurement' },
+      [FIELDS.department]: { Id: 3, DepartmentName: 'Supply Chain' },
+      [FIELDS.section]: { Id: 8, SectionName: 'Supply Chain - Procurement' },
       [FIELDS.description]: 'desc',
       AuthorId: 9
     };
@@ -68,7 +68,7 @@ describe('mapInputToPayload', () => {
     });
     expect(payload[FIELDS.certificateName]).toBe('ISO');
     expect(payload[`${FIELDS.owner}Id`]).toBe(5);
-    expect(payload[`${FIELDS.cc}Id`]).toEqual({ results: [6, 7] });
+    expect(payload[`${FIELDS.cc}Id`]).toEqual([6, 7]);
     expect(payload[`${FIELDS.department}Id`]).toBe(3);
     expect(payload[`${FIELDS.section}Id`]).toBe(8);
     expect(typeof payload[FIELDS.expiryDate]).toBe('string'); // ISO string
@@ -81,7 +81,7 @@ describe('mapInputToPayload', () => {
       createdDate: undefined, departmentId: undefined, sectionId: undefined, description: ''
     });
     expect(`${FIELDS.owner}Id` in payload).toBe(false);
-    expect(payload[`${FIELDS.cc}Id`]).toEqual({ results: [] });
+    expect(payload[`${FIELDS.cc}Id`]).toEqual([]);
     expect(`${FIELDS.department}Id` in payload).toBe(false);
     expect(`${FIELDS.section}Id` in payload).toBe(false);
   });

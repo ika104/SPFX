@@ -1,22 +1,32 @@
 import * as React from 'react';
-import { Panel, PanelType } from '@fluentui/react/lib/Panel';
+import { Modal } from '@fluentui/react/lib/Modal';
 import { TextField } from '@fluentui/react/lib/TextField';
 import { Dropdown, IDropdownOption } from '@fluentui/react/lib/Dropdown';
-import { PrimaryButton, DefaultButton } from '@fluentui/react/lib/Button';
+import { PrimaryButton, DefaultButton, IconButton } from '@fluentui/react/lib/Button';
 import { MessageBar, MessageBarType } from '@fluentui/react/lib/MessageBar';
 import { DatePicker } from '@fluentui/react/lib/DatePicker';
-import { PeoplePicker, PrincipalType } from '@pnp/spfx-controls-react/lib/PeoplePicker';
+import { PeoplePicker, PrincipalType, IPeoplePickerContext } from '@pnp/spfx-controls-react/lib/PeoplePicker';
 import { WebPartContext } from '@microsoft/sp-webpart-base';
 import { ICertificate, ICertificateInput, IDepartmentOption, ISectionOption } from '../../models/ICertificate';
 
 export interface ICertificateFormPanelProps {
   isOpen: boolean; mode: 'add' | 'edit'; initial?: ICertificate;
   departments: IDepartmentOption[]; sections: ISectionOption[]; context: WebPartContext;
+  existingAttachments: string[]; onDeleteExisting: (fileName: string) => void;
+  canEdit: boolean; onRequestDelete: () => void;
   saving: boolean; saveError?: string;
-  onSave: (input: ICertificateInput) => void; onDismiss: () => void;
+  onSave: (input: ICertificateInput, newFiles: File[]) => void; onDismiss: () => void;
 }
 
 export const CertificateFormPanel: React.FC<ICertificateFormPanelProps> = (p) => {
+  // The PeoplePicker needs a specific context shape (not the raw WebPartContext).
+  // Cast bridges duplicate nested @microsoft/sp-http type copies pulled by the control.
+  const peopleContext = React.useMemo(() => ({
+    absoluteUrl: p.context.pageContext.web.absoluteUrl,
+    spHttpClient: p.context.spHttpClient,
+    msGraphClientFactory: p.context.msGraphClientFactory
+  } as unknown as IPeoplePickerContext), [p.context]);
+
   const [name, setName] = React.useState('');
   const [docRef, setDocRef] = React.useState('');
   const [ownerId, setOwnerId] = React.useState<number | undefined>(undefined);
@@ -26,6 +36,7 @@ export const CertificateFormPanel: React.FC<ICertificateFormPanelProps> = (p) =>
   const [deptId, setDeptId] = React.useState<number | undefined>(undefined);
   const [sectionId, setSectionId] = React.useState<number | undefined>(undefined);
   const [description, setDescription] = React.useState('');
+  const [newFiles, setNewFiles] = React.useState<File[]>([]);
 
   React.useEffect(() => {
     if (p.isOpen) {
@@ -38,6 +49,7 @@ export const CertificateFormPanel: React.FC<ICertificateFormPanelProps> = (p) =>
       setDeptId(p.initial?.department?.id);
       setSectionId(p.initial?.section?.id);
       setDescription(p.initial?.description ?? '');
+      setNewFiles([]);
     }
   }, [p.isOpen, p.initial]);
 
@@ -65,40 +77,101 @@ export const CertificateFormPanel: React.FC<ICertificateFormPanelProps> = (p) =>
 
   const submit = (): void => {
     p.onSave({ certificateName: name.trim(), documentRef: docRef.trim(), ownerId, ccIds,
-      expiryDate: expiry, createdDate: created, departmentId: deptId, sectionId, description });
+      expiryDate: expiry, createdDate: created, departmentId: deptId, sectionId, description }, newFiles);
   };
 
-  const onFooter = (): JSX.Element => (
-    <div>
-      <PrimaryButton text={p.saving ? 'Saving…' : 'Save'} onClick={submit} disabled={requiredMissing || p.saving} styles={{ root: { marginRight: 8 } }} />
-      <DefaultButton text="Cancel" onClick={p.onDismiss} disabled={p.saving} />
-    </div>
-  );
+  const onFilesPicked = (e: React.ChangeEvent<HTMLInputElement>): void => {
+    const fl = e.target.files;
+    const picked: File[] = [];
+    if (fl) { for (let i = 0; i < fl.length; i++) { picked.push(fl[i]); } }
+    if (picked.length > 0) { setNewFiles(prev => [...prev, ...picked]); }
+    e.target.value = ''; // allow re-picking the same file
+  };
+  const removeNewFile = (idx: number): void => {
+    setNewFiles(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  const ro = !p.canEdit; // read-only when the current user cannot edit this item
+  const headerText = p.mode === 'add' ? 'Add certificate' : (p.canEdit ? 'Edit certificate' : 'Certificate details');
 
   return (
-    <Panel isOpen={p.isOpen} onDismiss={p.onDismiss} type={PanelType.medium}
-      headerText={p.mode === 'add' ? 'Add certificate' : 'Edit certificate'}
-      onRenderFooterContent={onFooter} isFooterAtBottom>
-      {p.saveError && <MessageBar messageBarType={MessageBarType.error}>{p.saveError}</MessageBar>}
-      <TextField label="Certificate name" required value={name} onChange={(_, v) => setName(v ?? '')} />
-      <TextField label="Document Reference Number" required value={docRef} onChange={(_, v) => setDocRef(v ?? '')} />
-      <PeoplePicker context={p.context as never} titleText="Owner" required personSelectionLimit={1}
-        principalTypes={[PrincipalType.User]} ensureUser
-        defaultSelectedUsers={p.initial?.owner?.email ? [p.initial.owner.email] : []}
-        onChange={(items) => setOwnerId(items && items[0] && (items[0] as { id?: string }).id ? Number((items[0] as { id?: string }).id) : undefined)} />
-      <PeoplePicker context={p.context as never} titleText="CC" personSelectionLimit={10}
-        principalTypes={[PrincipalType.User]} ensureUser
-        defaultSelectedUsers={p.initial?.cc.map(c => c.email) ?? []}
-        onChange={(items) => setCcIds((items ?? []).map(i => Number((i as { id?: string }).id)).filter(n => !isNaN(n)))} />
-      <DatePicker label="Expiry date" isRequired value={expiry} onSelectDate={(d) => setExpiry(d ?? undefined)} />
-      <DatePicker label="Created date" isRequired value={created} onSelectDate={(d) => setCreated(d ?? undefined)} />
-      <Dropdown label="Department" required options={deptOptions}
-        selectedKey={deptId ?? null} onChange={(_, o) => onDeptChange(o ? Number(o.key) : undefined)} />
-      <Dropdown label="Section" required options={sectionOptions}
-        selectedKey={sectionId ?? null} disabled={deptId === undefined}
-        placeholder={deptId === undefined ? 'Select a department first' : 'Select a section'}
-        onChange={(_, o) => setSectionId(o ? Number(o.key) : undefined)} />
-      <TextField label="Description" multiline rows={4} value={description} onChange={(_, v) => setDescription(v ?? '')} />
-    </Panel>
+    <Modal isOpen={p.isOpen} onDismiss={p.onDismiss} isBlocking={p.saving}
+      styles={{ main: { width: 680, maxWidth: '92vw', maxHeight: '88vh', borderRadius: 12, overflow: 'hidden' } }}>
+      <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '88vh' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '18px 24px', borderBottom: '1px solid #edebe9' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span style={{ width: 4, height: 22, borderRadius: 2, background: '#0f6cbd', display: 'inline-block' }} />
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{headerText}</h2>
+          </div>
+          <IconButton iconProps={{ iconName: 'Cancel' }} ariaLabel="Close" onClick={p.onDismiss} disabled={p.saving} />
+        </div>
+
+        <div style={{ padding: '16px 24px', overflowY: 'auto', flex: '1 1 auto', minHeight: 0 }}>
+          {p.saveError && <MessageBar messageBarType={MessageBarType.error} styles={{ root: { marginBottom: 12 } }}>{p.saveError}</MessageBar>}
+          <TextField label="Certificate name" required value={name} disabled={ro} onChange={(_, v) => setName(v ?? '')} />
+          <TextField label="Document Reference Number" required value={docRef} disabled={ro} onChange={(_, v) => setDocRef(v ?? '')} />
+          <PeoplePicker context={peopleContext} titleText="Owner" required personSelectionLimit={1} disabled={ro}
+            principalTypes={[PrincipalType.User]} ensureUser
+            defaultSelectedUsers={p.initial?.owner?.email ? [p.initial.owner.email] : []}
+            onChange={(items) => setOwnerId(items && items[0] && (items[0] as { id?: string }).id ? Number((items[0] as { id?: string }).id) : undefined)} />
+          <PeoplePicker context={peopleContext} titleText="CC" personSelectionLimit={10} disabled={ro}
+            principalTypes={[PrincipalType.User]} ensureUser
+            defaultSelectedUsers={p.initial?.cc.map(c => c.email) ?? []}
+            onChange={(items) => setCcIds((items ?? []).map(i => Number((i as { id?: string }).id)).filter(n => !isNaN(n)))} />
+          <DatePicker label="Expiry date *" value={expiry} disabled={ro} onSelectDate={(d) => setExpiry(d ?? undefined)} placeholder="Select a date" />
+          <DatePicker label="Created date *" value={created} disabled={ro} onSelectDate={(d) => setCreated(d ?? undefined)} placeholder="Select a date" />
+          <Dropdown label="Department" required options={deptOptions} disabled={ro}
+            selectedKey={deptId ?? null} onChange={(_, o) => onDeptChange(o ? Number(o.key) : undefined)} />
+          <Dropdown label="Section" required options={sectionOptions}
+            selectedKey={sectionId ?? null} disabled={ro || deptId === undefined}
+            placeholder={deptId === undefined ? 'Select a department first' : 'Select a section'}
+            onChange={(_, o) => setSectionId(o ? Number(o.key) : undefined)} />
+          <TextField label="Description" multiline rows={4} value={description} disabled={ro} onChange={(_, v) => setDescription(v ?? '')} />
+
+          <div style={{ marginTop: 16 }}>
+            <label style={{ display: 'block', fontWeight: 600, marginBottom: 6 }}>Attachments</label>
+            {p.existingAttachments.length > 0 && (
+              <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 8px' }}>
+                {p.existingAttachments.map(fileName => (
+                  <li key={fileName} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span>📎 {fileName}</span>
+                    {p.canEdit && (
+                      <IconButton iconProps={{ iconName: 'Delete' }} title={`Remove ${fileName}`}
+                        disabled={p.saving} onClick={() => p.onDeleteExisting(fileName)} />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {newFiles.length > 0 && (
+              <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 8px' }}>
+                {newFiles.map((f, idx) => (
+                  <li key={`${f.name}-${idx}`} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span>🆕 {f.name}</span>
+                    <IconButton iconProps={{ iconName: 'Cancel' }} title={`Remove ${f.name}`}
+                      disabled={p.saving} onClick={() => removeNewFile(idx)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {p.canEdit && <input type="file" multiple onChange={onFilesPicked} disabled={p.saving} />}
+            {ro && p.existingAttachments.length === 0 && <span style={{ color: '#605e5c' }}>No attachments.</span>}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '14px 24px', borderTop: '1px solid #edebe9' }}>
+          {p.canEdit && (
+            <PrimaryButton text={p.saving ? 'Saving…' : 'Save'} onClick={submit} disabled={requiredMissing || p.saving} />
+          )}
+          {p.canEdit && p.mode === 'edit' && (
+            <DefaultButton text="Delete" iconProps={{ iconName: 'Delete' }} onClick={p.onRequestDelete}
+              disabled={p.saving} styles={{ root: { color: '#d13438', borderColor: '#d13438' } }} />
+          )}
+          <div style={{ flex: 1 }} />
+          <DefaultButton text={p.canEdit ? 'Cancel' : 'Close'} onClick={p.onDismiss} disabled={p.saving} />
+        </div>
+      </div>
+    </Modal>
   );
 };

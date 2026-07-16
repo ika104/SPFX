@@ -11,6 +11,7 @@ import { TableView } from './views/TableView';
 import { CalendarView } from './views/CalendarView';
 import { CertificateFormPanel } from './forms/CertificateFormPanel';
 import { DeleteConfirmDialog } from './forms/DeleteConfirmDialog';
+import { canModify } from '../utils/permissions';
 
 type ViewKey = 'calendar' | 'table';
 
@@ -29,6 +30,8 @@ export const CertificatesCalendar: React.FC<ICertificatesCalendarProps> = (props
   const [editing, setEditing] = React.useState<ICertificate | undefined>(undefined);
   const [saving, setSaving] = React.useState<boolean>(false);
   const [saveError, setSaveError] = React.useState<string | undefined>(undefined);
+  const [editingAttachments, setEditingAttachments] = React.useState<string[]>([]);
+  const [canEditCurrent, setCanEditCurrent] = React.useState<boolean>(true);
 
   const [deleteHidden, setDeleteHidden] = React.useState<boolean>(true);
   const [deleteTarget, setDeleteTarget] = React.useState<ICertificate | undefined>(undefined);
@@ -50,20 +53,49 @@ export const CertificatesCalendar: React.FC<ICertificatesCalendarProps> = (props
 
   React.useEffect(() => { reload().catch(() => undefined); }, [reload]);
 
-  const openAdd = (): void => { setEditing(undefined); setPanelMode('add'); setSaveError(undefined); setPanelOpen(true); };
-  const openEdit = (item: ICertificate): void => { setEditing(item); setPanelMode('edit'); setSaveError(undefined); setPanelOpen(true); };
-  const requestDelete = (item: ICertificate): void => { setDeleteTarget(item); setDeleteHidden(false); };
+  const openAdd = (): void => {
+    setEditing(undefined); setPanelMode('add'); setSaveError(undefined);
+    setEditingAttachments([]); setCanEditCurrent(true); setPanelOpen(true);
+  };
+  // Clicking a row/event opens the record; editable only for its owner or creator.
+  const openItem = (item: ICertificate): void => {
+    setEditing(item); setPanelMode('edit'); setSaveError(undefined);
+    setEditingAttachments([]); setCanEditCurrent(canModify(item, currentUserId)); setPanelOpen(true);
+    service.getAttachments(item.id).then(setEditingAttachments).catch(() => undefined);
+  };
+  const requestDeleteCurrent = (): void => {
+    if (editing) { setDeleteTarget(editing); setDeleteHidden(false); }
+  };
 
-  const handleSave = async (input: ICertificateInput): Promise<void> => {
+  const uploadNewFiles = async (itemId: number, files: File[]): Promise<void> => {
+    for (const f of files) {
+      const buffer = await f.arrayBuffer();
+      await service.addAttachment(itemId, f.name, buffer);
+    }
+  };
+
+  const handleSave = async (input: ICertificateInput, newFiles: File[]): Promise<void> => {
     setSaving(true); setSaveError(undefined);
     try {
-      if (panelMode === 'add') { await service.create(input); }
-      else if (editing) { await service.update(editing.id, input); }
+      let itemId: number | undefined;
+      if (panelMode === 'add') { itemId = await service.create(input); }
+      else if (editing) { itemId = editing.id; await service.update(editing.id, input); }
+      if (itemId && newFiles.length > 0) { await uploadNewFiles(itemId, newFiles); }
       setPanelOpen(false); await reload();
     } catch {
-      setSaveError('Could not save. Please try again.');
+      setSaveError('Could not save. Please check your entries and try again.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteExisting = async (fileName: string): Promise<void> => {
+    if (!editing) { return; }
+    try {
+      await service.deleteAttachment(editing.id, fileName);
+      setEditingAttachments(prev => prev.filter(n => n !== fileName));
+    } catch {
+      setSaveError('Could not remove the attachment. Please try again.');
     }
   };
 
@@ -71,7 +103,7 @@ export const CertificatesCalendar: React.FC<ICertificatesCalendarProps> = (props
     if (!deleteTarget) { return; }
     setDeleting(true);
     try {
-      await service.delete(deleteTarget.id); setDeleteHidden(true); await reload();
+      await service.delete(deleteTarget.id); setDeleteHidden(true); setPanelOpen(false); await reload();
     } catch {
       setError('Could not delete. Please try again.');
     } finally {
@@ -82,29 +114,40 @@ export const CertificatesCalendar: React.FC<ICertificatesCalendarProps> = (props
   return (
     <div className={styles.certificatesCalendar}>
       <div className={styles.header}>
-        <h2 className={styles.title}>Licenses and Certifications Calendar</h2>
+        <div className={styles.titleBlock}>
+          <span className={styles.accentBar} />
+          <div>
+            <h2 className={styles.title}>Licenses and Certifications Calendar</h2>
+            <p className={styles.subtitle}>Track certificates and licenses and their expiry dates.</p>
+          </div>
+        </div>
         <PrimaryButton iconProps={{ iconName: 'Add' }} text="Add certificate" disabled={loading} onClick={openAdd} />
       </div>
-      {error && <MessageBar messageBarType={MessageBarType.error}>{error}</MessageBar>}
-      <Pivot selectedKey={view} onLinkClick={(i) => setView((i?.props.itemKey as ViewKey) ?? 'calendar')}>
-        <PivotItem headerText="Calendar" itemKey="calendar" />
-        <PivotItem headerText="Table" itemKey="table" />
-      </Pivot>
-      {loading
-        ? <Spinner size={SpinnerSize.large} label="Loading certificates…" />
-        : items.length === 0
-          ? <MessageBar>No certificates yet. Use “Add certificate” to create one.</MessageBar>
-          : <div className={styles.viewHost}>
-              {view === 'table'
-                ? <TableView items={items} currentUserId={currentUserId} onEdit={openEdit} onDelete={requestDelete} />
-                : <CalendarView items={items} currentUserId={currentUserId} onSelectEvent={openEdit} />}
-            </div>}
+      {error && <MessageBar messageBarType={MessageBarType.error} styles={{ root: { marginBottom: 12 } }}>{error}</MessageBar>}
+      <div className={styles.card}>
+        <Pivot selectedKey={view} onLinkClick={(i) => setView((i?.props.itemKey as ViewKey) ?? 'calendar')}>
+          <PivotItem headerText="Calendar" itemKey="calendar" />
+          <PivotItem headerText="Table" itemKey="table" />
+        </Pivot>
+        {loading
+          ? <Spinner size={SpinnerSize.large} label="Loading certificates…" />
+          : items.length === 0
+            ? <MessageBar>No certificates yet. Use “Add certificate” to create one.</MessageBar>
+            : <div className={styles.viewHost}>
+                {view === 'table'
+                  ? <TableView items={items} onOpen={openItem} />
+                  : <CalendarView items={items} currentUserId={currentUserId} onSelectEvent={openItem} />}
+              </div>}
+      </div>
 
       <CertificateFormPanel
         isOpen={panelOpen} mode={panelMode} initial={editing}
         departments={departments} sections={sections} context={props.context}
+        existingAttachments={editingAttachments}
+        onDeleteExisting={(name) => { handleDeleteExisting(name).catch(() => undefined); }}
+        canEdit={canEditCurrent} onRequestDelete={requestDeleteCurrent}
         saving={saving} saveError={saveError}
-        onSave={(input) => { handleSave(input).catch(() => undefined); }}
+        onSave={(input, files) => { handleSave(input, files).catch(() => undefined); }}
         onDismiss={() => setPanelOpen(false)} />
 
       <DeleteConfirmDialog
